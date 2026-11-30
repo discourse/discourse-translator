@@ -16,10 +16,10 @@ end
 # Table name: discourse_translator_post_locales
 #
 #  id              :bigint           not null, primary key
-#  post_id         :integer          not null
 #  detected_locale :string(20)       not null
 #  created_at      :datetime         not null
 #  updated_at      :datetime         not null
+#  post_id         :integer          not null
 #
 # Indexes
 #
