@@ -6,18 +6,43 @@
 
 sv:
   site_settings:
+    translator_enabled: "Aktivera insticksmodulen för översättning."
     translator_provider: "Leverantören av översättningstjänsten."
     translator_azure_subscription_key: "Azure -prenumerationsnyckel"
     translator_azure_region: "Azure-region"
     translator_google_api_key: "Google API-nyckel"
     translator_yandex_api_key: "Yandex API-nyckel"
+    max_characters_per_translation: "Högsta antal tecken som kan skickas för översättning. Längre texter kortas av. Varje leverantör kan också ha egna begränsningar."
     max_translations_per_minute: "Antalet översättningar per minut som en vanlig användare kan utföra."
+    translator_libretranslate_endpoint: "LibreTranslate API-slutpunkt"
+    translator_libretranslate_api_key: "LibreTranslate API-nyckel"
     translator_aws_region: "AWS Region"
     translator_aws_key_id: "AWS nyckel-ID"
     translator_aws_secret_access: "AWS hemlig åtkomstnyckel"
     translator_aws_iam_role: "AWS IAM-roll"
+    translator_azure_custom_subdomain: "Om du använder Azure Cognitive Services med ett virtuellt nätverk eller en brandvägg måste du ange en anpassad underdomän. Obs! Ange bara underdomänen, inte hela slutpunkten."
+    restrict_translation_by_group: "Endast medlemmar i tillåtna grupper kan översätta"
+    restrict_translation_by_poster_group: "Tillåt bara översättning av inlägg från användare i tillåtna grupper. Lämna listan tom för att tillåta översättning av inlägg från alla användare."
   translator:
+    failed:
+      topic: "Översättaren kan inte översätta ämnets rubrik (%{source_locale}) till ditt språk (%{target_locale})."
+      post: "Översättaren kan inte översätta inläggets innehåll (%{source_locale}) till ditt språk (%{target_locale})."
     not_supported: "Detta språk stöds inte av översättaren."
     too_long: "Det här inlägget är för långt för att översättas av översättaren."
+    not_available: "Översättningstjänsten är inte tillgänglig just nu."
+    api_timeout: "Det tog för lång tid för översättningstjänsten att svara. Försök igen senare."
+    amazon:
+      invalid_credentials: "Inloggningsuppgifterna för AWS Translate är ogiltiga."
     microsoft:
       missing_token: "Översättaren kunde inte hämta en giltig token."
+      missing_key: "Ingen Azure-prenumerationsnyckel har angetts."
+    discourse_ai:
+      not_installed: "Du måste installera insticksmodulen discourse-ai för att använda den här funktionen."
+      ai_helper_required: 'Du måste <a href="%{base_url}/admin/site_settings/category/all_results?filter=plugin%3Adiscourse-ai%20helper">konfigurera AI-hjälparen</a> för att använda den här funktionen.'
+  not_in_group:
+    user_not_in_group: "Du tillhör ingen grupp som får översätta."
+    poster_not_in_group: "Inlägget skrevs inte av en användare i en tillåten grupp."
+  dashboard:
+    problem:
+      missing_translator_api_key: "Ingen %{key} har angetts för översättningsleverantören %{provider}. Se <a href=\"/admin/site_settings/category/discourse_translator?filter=%{key_name}\">webbplatsinställningarna</a>."
+      translator_error: "Översättningsleverantören %{provider} rapporterade felkod %{code}: %{message}"

@@ -5,8 +5,17 @@
 # https://translate.discourse.org/
 
 sv:
+  admin_js:
+    admin:
+      site_settings:
+        categories:
+          discourse_translator: "Discourse Translator"
   js:
     translator:
       view_translation: "Visa översättning"
       hide_translation: "Dölj översättning"
+      content_not_translated: "Sidan är inte översatt. Klicka för att översätta"
+      content_translated: "Sidan är maskinöversatt. Klicka för att visa originalet"
       translated_from: "Översatt från %{language} av %{translator}"
+      translating: "Översätter"
+      originally_written_in: "Det här inlägget skrevs ursprungligen på %{language}"
