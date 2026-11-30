@@ -18,11 +18,11 @@ end
 # Table name: discourse_translator_topic_translations
 #
 #  id          :bigint           not null, primary key
-#  topic_id    :integer          not null
 #  locale      :string           not null
 #  translation :text             not null
 #  created_at  :datetime         not null
 #  updated_at  :datetime         not null
+#  topic_id    :integer          not null
 #
 # Indexes
 #

@@ -16,8 +16,8 @@ end
 # Table name: discourse_translator_topic_locales
 #
 #  id              :bigint           not null, primary key
-#  topic_id        :integer          not null
 #  detected_locale :string(20)       not null
 #  created_at      :datetime         not null
 #  updated_at      :datetime         not null
+#  topic_id        :integer          not null
 #
