@@ -114,10 +114,10 @@ module DiscourseTranslator
 
       def self.get(url)
         begin
-          response = Excon.get(url)
+          response = connection.get(url)
           body = JSON.parse(response.body)
           status = response.status
-        rescue JSON::ParserError, Excon::Error::Socket, Excon::Error::Timeout
+        rescue JSON::ParserError, Faraday::ConnectionFailed, Faraday::TimeoutError
           body = I18n.t("translator.not_available")
           status = 500
         end
@@ -134,17 +134,15 @@ module DiscourseTranslator
           body[:api_key] = access_token
 
           response =
-            Excon.post(
+            connection.post(
               url,
-              body: URI.encode_www_form(body),
-              headers: {
-                "Content-Type" => "application/x-www-form-urlencoded",
-              },
+              URI.encode_www_form(body),
+              { "Content-Type" => "application/x-www-form-urlencoded" },
             )
 
           body = JSON.parse(response.body)
           status = response.status
-        rescue JSON::ParserError, Excon::Error::Socket, Excon::Error::Timeout
+        rescue JSON::ParserError, Faraday::ConnectionFailed, Faraday::TimeoutError
           body = I18n.t("translator.not_available")
           status = 500
         end
@@ -154,6 +152,10 @@ module DiscourseTranslator
         else
           body
         end
+      end
+
+      def self.connection
+        Faraday.new { |f| f.adapter FinalDestination::FaradayAdapter }
       end
 
       private

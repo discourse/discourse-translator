@@ -116,14 +116,16 @@ module DiscourseTranslator
         body[:key] = access_token
 
         response =
-          Excon.post(
-            url,
-            body: URI.encode_www_form(body),
-            headers: {
-              "Content-Type" => "application/x-www-form-urlencoded",
-              "Referer" => Discourse.base_url,
-            },
-          )
+          Faraday
+            .new { |f| f.adapter FinalDestination::FaradayAdapter }
+            .post(
+              url,
+              URI.encode_www_form(body),
+              {
+                "Content-Type" => "application/x-www-form-urlencoded",
+                "Referer" => Discourse.base_url,
+              },
+            )
 
         body = nil
         begin

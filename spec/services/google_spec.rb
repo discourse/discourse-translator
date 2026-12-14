@@ -2,7 +2,6 @@
 
 describe DiscourseTranslator::Provider::Google do
   let(:api_key) { "12345" }
-  let(:mock_response) { Struct.new(:status, :body) }
 
   before do
     SiteSetting.translator_enabled = true
@@ -36,15 +35,11 @@ describe DiscourseTranslator::Provider::Google do
     it "should store the detected language in a custom field" do
       detected_lang = "en"
       described_class.expects(:access_token).returns(api_key)
-      Excon
-        .expects(:post)
-        .returns(
-          mock_response.new(
-            200,
-            %{ { "data": { "detections": [ [ { "language": "#{detected_lang}", "isReliable": false, "confidence": 0.18397073 } ] ] } } },
-          ),
-        )
-        .once
+      stub_request(:post, DiscourseTranslator::Provider::Google::DETECT_URI).to_return(
+        status: 200,
+        body:
+          %{ { "data": { "detections": [ [ { "language": "#{detected_lang}", "isReliable": false, "confidence": 0.18397073 } ] ] } } },
+      )
 
       expect(described_class.detect(post)).to eq(detected_lang)
       expect(post.detected_locale).to eq(detected_lang)
@@ -65,23 +60,17 @@ describe DiscourseTranslator::Provider::Google do
         key: api_key,
       }
 
-      Excon
-        .expects(:post)
-        .with(
-          request_url,
-          body: URI.encode_www_form(body),
-          headers: {
-            "Content-Type" => "application/x-www-form-urlencoded",
-            "Referer" => "http://test.localhost",
-          },
-        )
-        .returns(
-          mock_response.new(
-            200,
-            %{ { "data": { "detections": [ [ { "language": "#{detected_lang}", "isReliable": false, "confidence": 0.18397073 } ] ] } } },
-          ),
-        )
-        .once
+      stub_request(:post, request_url).with(
+        body: URI.encode_www_form(body),
+        headers: {
+          "Content-Type" => "application/x-www-form-urlencoded",
+          "Referer" => "http://test.localhost",
+        },
+      ).to_return(
+        status: 200,
+        body:
+          %{ { "data": { "detections": [ [ { "language": "#{detected_lang}", "isReliable": false, "confidence": 0.18397073 } ] ] } } },
+      )
 
       expect(described_class.detect(post)).to eq(detected_lang)
     end

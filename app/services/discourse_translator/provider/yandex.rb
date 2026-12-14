@@ -175,7 +175,7 @@ module DiscourseTranslator
       end
 
       def self.post(uri, body, headers = {})
-        Excon.post(uri, body: body, headers: headers)
+        Faraday.new { |f| f.adapter FinalDestination::FaradayAdapter }.post(uri, body, headers)
       end
 
       def self.result(uri, body, headers)
