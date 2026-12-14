@@ -144,7 +144,7 @@ module DiscourseTranslator
             )
             raise ProblemCheckedTranslationError.new(body["error"]["message"])
           else
-            raise TranslatorError.new(response.inspect)
+            raise TranslatorError.new("#{response.status} #{response.body.to_s[0, 200]}")
           end
         else
           ProblemCheckTracker[:translator_error].no_problem!

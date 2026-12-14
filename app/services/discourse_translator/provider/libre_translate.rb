@@ -123,7 +123,7 @@ module DiscourseTranslator
         end
 
         if status != 200
-          raise TranslatorError.new(body || response.inspect)
+          raise TranslatorError.new(body || "#{status} #{response.body.to_s[0, 200]}")
         else
           body
         end
@@ -148,7 +148,7 @@ module DiscourseTranslator
         end
 
         if status != 200
-          raise TranslatorError.new(body || response.inspect)
+          raise TranslatorError.new(body || "#{status} #{response.body.to_s[0, 200]}")
         else
           body
         end

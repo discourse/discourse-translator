@@ -157,4 +157,20 @@ describe DiscourseTranslator::Provider::Google do
       expect(described_class.translate_text!(text, :ja)).to eq(translated_text)
     end
   end
+
+  describe ".result" do
+    it "keeps the API key out of the error for a failed response without JSON" do
+      stub_request(:post, DiscourseTranslator::Provider::Google::TRANSLATE_URI).to_return(
+        status: 503,
+        body: "<html>Service Unavailable</html>",
+      )
+
+      expect { described_class.translate_text!("hello", :fr) }.to raise_error(
+        DiscourseTranslator::Provider::TranslatorError,
+      ) { |error|
+        expect(error.message).to eq("503 <html>Service Unavailable</html>")
+        expect(error.message).not_to include(api_key)
+      }
+    end
+  end
 end
