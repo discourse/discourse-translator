@@ -117,7 +117,7 @@ module DiscourseTranslator
           response = connection.get(url)
           body = JSON.parse(response.body)
           status = response.status
-        rescue JSON::ParserError, Faraday::ConnectionFailed, Faraday::TimeoutError
+        rescue JSON::ParserError, Faraday::Error
           body = I18n.t("translator.not_available")
           status = 500
         end
@@ -142,7 +142,7 @@ module DiscourseTranslator
 
           body = JSON.parse(response.body)
           status = response.status
-        rescue JSON::ParserError, Faraday::ConnectionFailed, Faraday::TimeoutError
+        rescue JSON::ParserError, Faraday::Error
           body = I18n.t("translator.not_available")
           status = 500
         end
