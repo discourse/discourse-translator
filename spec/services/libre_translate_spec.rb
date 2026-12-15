@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 RSpec.describe DiscourseTranslator::Provider::LibreTranslate do
-  let(:mock_response) { Struct.new(:status, :body) }
   let(:api_key) { "12345" }
 
   before { SiteSetting.translator_libretranslate_endpoint = "http://localhost:5000" }
@@ -10,20 +9,33 @@ RSpec.describe DiscourseTranslator::Provider::LibreTranslate do
     describe "when set" do
       api_key = "12345"
       before { SiteSetting.translator_libretranslate_api_key = api_key }
-      it "should return back translator_libretranslate_api_key" do
+
+      it "returns back translator_libretranslate_api_key" do
         expect(described_class.access_token).to eq(api_key)
       end
     end
   end
 
   describe ".translate_supported?" do
-    it "should equate source language to target" do
+    it "reports an unavailable provider when the language request times out" do
+      stub_request(:get, "http://localhost:5000/languages").to_raise(Net::ReadTimeout)
+
+      expect { described_class.translate_supported?("en", :fr) }.to raise_error(
+        DiscourseTranslator::Provider::TranslatorError,
+        I18n.t("translator.not_available"),
+      )
+    end
+
+    it "equates source language to target" do
       source = "en"
       target = :fr
 
       data = [{ code: "en" }, { code: "fr" }]
 
-      Excon.expects(:get).returns(mock_response.new(200, data.to_json))
+      stub_request(:get, "http://localhost:5000/languages").to_return(
+        status: 200,
+        body: data.to_json,
+      )
       expect(described_class.translate_supported?(source, target)).to be true
     end
   end
@@ -33,10 +45,10 @@ RSpec.describe DiscourseTranslator::Provider::LibreTranslate do
 
     before do
       SiteSetting.translator_libretranslate_api_key = api_key
-      Excon
-        .expects(:get)
-        .with(SiteSetting.translator_libretranslate_endpoint + "/languages")
-        .returns(mock_response.new(200, [{ code: "de" }, { code: "en" }].to_json))
+      stub_request(:get, "http://localhost:5000/languages").to_return(
+        status: 200,
+        body: [{ code: "de" }, { code: "en" }].to_json,
+      )
     end
 
     it "truncates text for translation to max_characters_per_translation setting" do
@@ -46,17 +58,12 @@ RSpec.describe DiscourseTranslator::Provider::LibreTranslate do
 
       translated_text = "hur dur hur dur"
       # https://publicapi.dev/libre-translate-api
-      Excon
-        .expects(:post)
-        .with(
-          SiteSetting.translator_libretranslate_endpoint + "/translate",
-          body: URI.encode_www_form(body),
-          headers: {
-            "Content-Type" => "application/x-www-form-urlencoded",
-          },
-        )
-        .returns(mock_response.new(200, %{ { "translatedText": "#{translated_text}"} }))
-        .once
+      stub_request(:post, "http://localhost:5000/translate").with(
+        body: URI.encode_www_form(body),
+        headers: {
+          "Content-Type" => "application/x-www-form-urlencoded",
+        },
+      ).to_return(status: 200, body: %{ { "translatedText": "#{translated_text}"} })
 
       expect(described_class.translate(post)).to eq(["de", translated_text])
     end

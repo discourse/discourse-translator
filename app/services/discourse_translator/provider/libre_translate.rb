@@ -3,6 +3,21 @@
 module DiscourseTranslator
   module Provider
     class LibreTranslate < BaseProvider
+      REQUEST_ERRORS =
+        if defined?(FinalDestination::RequestError)
+          [FinalDestination::RequestError]
+        else
+          [
+            SocketError,
+            SystemCallError,
+            IOError,
+            Timeout::Error,
+            OpenSSL::SSL::SSLError,
+            Net::ProtocolError,
+          ]
+        end
+      private_constant :REQUEST_ERRORS
+
       SUPPORTED_LANG_MAPPING = {
         en: "en",
         en_GB: "en",
@@ -113,50 +128,29 @@ module DiscourseTranslator
       end
 
       def self.get(url)
-        begin
-          response = Excon.get(url)
-          body = JSON.parse(response.body)
-          status = response.status
-        rescue JSON::ParserError, Excon::Error::Socket, Excon::Error::Timeout
-          body = I18n.t("translator.not_available")
-          status = 500
-        end
-
-        if status != 200
-          raise TranslatorError.new(body || response.inspect)
-        else
-          body
-        end
+        parse_response { FinalDestination::HTTP.get_response(URI(url)) }
       end
 
       def self.result(url, body)
-        begin
-          body[:api_key] = access_token
-
-          response =
-            Excon.post(
-              url,
-              body: URI.encode_www_form(body),
-              headers: {
-                "Content-Type" => "application/x-www-form-urlencoded",
-              },
-            )
-
-          body = JSON.parse(response.body)
-          status = response.status
-        rescue JSON::ParserError, Excon::Error::Socket, Excon::Error::Timeout
-          body = I18n.t("translator.not_available")
-          status = 500
-        end
-
-        if status != 200
-          raise TranslatorError.new(body || response.inspect)
-        else
-          body
+        parse_response do
+          FinalDestination::HTTP.post(
+            URI(url),
+            URI.encode_www_form(body.merge(api_key: access_token)),
+            { "Content-Type" => "application/x-www-form-urlencoded" },
+          )
         end
       end
 
       private
+
+      def self.parse_response
+        response = yield
+        raise TranslatorError.new("HTTP #{response.code}") if response.code.to_i != 200
+        JSON.parse(response.body)
+      rescue JSON::ParserError, *REQUEST_ERRORS
+        raise TranslatorError.new(I18n.t("translator.not_available")), cause: nil
+      end
+      private_class_method :parse_response
 
       def self.send_for_translation(text, source_locale, target_locale)
         res =

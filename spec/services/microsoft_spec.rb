@@ -5,6 +5,7 @@ RSpec.describe DiscourseTranslator::Provider::Microsoft do
     SiteSetting.translator_enabled = true
     SiteSetting.translator_azure_subscription_key = "e1bba646088021aaf1ef972a48"
   end
+
   after { Discourse.redis.del(described_class.cache_key) }
 
   def translate_endpoint(to: I18n.locale)
@@ -90,8 +91,7 @@ RSpec.describe DiscourseTranslator::Provider::Microsoft do
             locale: "en",
             provider: "Microsoft",
             code: 429_001,
-            message:
-              "The server rejected the request because the client has exceeded request limits.",
+            message: "HTTP 429",
           ),
         )
       end
