@@ -114,7 +114,7 @@ module DiscourseTranslator
 
       def self.get(url)
         parse_response(FinalDestination::HTTP.get_response(URI(url)))
-      rescue *FinalDestination::REQUEST_ERRORS
+      rescue FinalDestination::RequestError
         raise TranslatorError.new(I18n.t("translator.not_available"))
       end
 
@@ -126,7 +126,7 @@ module DiscourseTranslator
             { "Content-Type" => "application/x-www-form-urlencoded" },
           ),
         )
-      rescue *FinalDestination::REQUEST_ERRORS
+      rescue FinalDestination::RequestError
         raise TranslatorError.new(I18n.t("translator.not_available"))
       end
 
