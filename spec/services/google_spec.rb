@@ -23,7 +23,7 @@ describe DiscourseTranslator::Provider::Google do
 
   describe ".access_token" do
     describe "when set" do
-      it "should return back translator_google_api_key" do
+      it "returns back translator_google_api_key" do
         expect(described_class.access_token).to eq(api_key)
       end
     end
@@ -32,7 +32,7 @@ describe DiscourseTranslator::Provider::Google do
   describe ".detect" do
     fab!(:post)
 
-    it "should store the detected language in a custom field" do
+    it "stores the detected language in a custom field" do
       detected_lang = "en"
       described_class.expects(:access_token).returns(api_key)
       stub_request(:post, DiscourseTranslator::Provider::Google::DETECT_URI).to_return(
@@ -45,7 +45,7 @@ describe DiscourseTranslator::Provider::Google do
       expect(post.detected_locale).to eq(detected_lang)
     end
 
-    it "should truncate string to 1000 characters" do
+    it "truncates string to 1000 characters" do
       length = 2000
       post.raw = rand(36**length).to_s(36)
       detected_lang = "en"
@@ -159,16 +159,29 @@ describe DiscourseTranslator::Provider::Google do
   end
 
   describe ".result" do
+    it "omits a reflected key from provider errors and admin notices" do
+      stub_request(:post, DiscourseTranslator::Provider::Google::TRANSLATE_URI).to_return(
+        status: 403,
+        body: { error: { code: 403, message: "Invalid key #{api_key}" } }.to_json,
+      )
+
+      expect { described_class.translate_text!("hello", :fr) }.to raise_error(
+        DiscourseTranslator::Provider::ProblemCheckedTranslationError,
+        "HTTP 403",
+      )
+      expect(AdminNotice.problem.last.message).not_to include(api_key)
+    end
+
     it "keeps the API key out of the error for a failed response without JSON" do
       stub_request(:post, DiscourseTranslator::Provider::Google::TRANSLATE_URI).to_return(
         status: 503,
-        body: "<html>Service Unavailable</html>",
+        body: "<html>Service Unavailable #{api_key}</html>",
       )
 
       expect { described_class.translate_text!("hello", :fr) }.to raise_error(
         DiscourseTranslator::Provider::TranslatorError,
       ) { |error|
-        expect(error.message).to eq("503 <html>Service Unavailable</html>")
+        expect(error.message).to eq("HTTP 503")
         expect(error.message).not_to include(api_key)
       }
     end

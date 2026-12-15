@@ -126,7 +126,7 @@ module DiscourseTranslator
         query = default_query.merge("text" => text_for_detection(topic_or_post))
         uri = URI(DETECT_URI)
         uri.query = URI.encode_www_form(query)
-        result(uri.to_s, "", default_headers)["lang"]
+        result(uri, "", default_headers)["lang"]
       end
 
       def self.translate_post!(post, target_locale_sym = I18n.locale, opts = {})
@@ -170,23 +170,18 @@ module DiscourseTranslator
         uri = URI(TRANSLATE_URI)
         uri.query = URI.encode_www_form(query)
 
-        response_body = result(uri.to_s, "", default_headers)
+        response_body = result(uri, "", default_headers)
         response_body["text"][0]
       end
 
       def self.post(uri, body, headers = {})
-        Faraday.new { |f| f.adapter FinalDestination::FaradayAdapter }.post(uri, body, headers)
+        FinalDestination::HTTP.post(uri, body, headers)
       end
 
       def self.result(uri, body, headers)
         response = post(uri, body, headers)
-        response_body = JSON.parse(response.body)
-
-        if response.status != 200
-          raise TranslatorError.new(response_body)
-        else
-          response_body
-        end
+        raise TranslatorError.new("HTTP #{response.code}") if response.code.to_i != 200
+        JSON.parse(response.body)
       end
 
       def self.default_headers

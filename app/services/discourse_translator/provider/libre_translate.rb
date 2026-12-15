@@ -113,52 +113,32 @@ module DiscourseTranslator
       end
 
       def self.get(url)
-        begin
-          response = connection.get(url)
-          body = JSON.parse(response.body)
-          status = response.status
-        rescue JSON::ParserError, Faraday::Error
-          body = I18n.t("translator.not_available")
-          status = 500
-        end
-
-        if status != 200
-          raise TranslatorError.new(body || "#{status} #{response.body.to_s[0, 200]}")
-        else
-          body
-        end
+        parse_response(FinalDestination::HTTP.get_response(URI(url)))
+      rescue *FinalDestination::REQUEST_ERRORS
+        raise TranslatorError.new(I18n.t("translator.not_available"))
       end
 
       def self.result(url, body)
-        begin
-          body[:api_key] = access_token
-
-          response =
-            connection.post(
-              url,
-              URI.encode_www_form(body),
-              { "Content-Type" => "application/x-www-form-urlencoded" },
-            )
-
-          body = JSON.parse(response.body)
-          status = response.status
-        rescue JSON::ParserError, Faraday::Error
-          body = I18n.t("translator.not_available")
-          status = 500
-        end
-
-        if status != 200
-          raise TranslatorError.new(body || "#{status} #{response.body.to_s[0, 200]}")
-        else
-          body
-        end
-      end
-
-      def self.connection
-        Faraday.new { |f| f.adapter FinalDestination::FaradayAdapter }
+        parse_response(
+          FinalDestination::HTTP.post(
+            URI(url),
+            URI.encode_www_form(body.merge(api_key: access_token)),
+            { "Content-Type" => "application/x-www-form-urlencoded" },
+          ),
+        )
+      rescue *FinalDestination::REQUEST_ERRORS
+        raise TranslatorError.new(I18n.t("translator.not_available"))
       end
 
       private
+
+      def self.parse_response(response)
+        raise TranslatorError.new("HTTP #{response.code}") if response.code.to_i != 200
+        JSON.parse(response.body)
+      rescue JSON::ParserError
+        raise TranslatorError.new(I18n.t("translator.not_available")), cause: nil
+      end
+      private_class_method :parse_response
 
       def self.send_for_translation(text, source_locale, target_locale)
         res =

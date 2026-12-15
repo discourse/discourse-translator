@@ -113,43 +113,40 @@ module DiscourseTranslator
       end
 
       def self.result(url, body)
-        body[:key] = access_token
-
         response =
-          Faraday
-            .new { |f| f.adapter FinalDestination::FaradayAdapter }
-            .post(
-              url,
-              URI.encode_www_form(body),
-              {
-                "Content-Type" => "application/x-www-form-urlencoded",
-                "Referer" => Discourse.base_url,
-              },
-            )
+          FinalDestination::HTTP.post(
+            URI(url),
+            URI.encode_www_form(body.merge(key: access_token)),
+            {
+              "Referer" => Discourse.base_url,
+              "Content-Type" => "application/x-www-form-urlencoded",
+            },
+          )
 
-        body = nil
-        begin
-          body = JSON.parse(response.body)
-        rescue JSON::ParserError
-        end
-
-        if response.status != 200
-          if body && body["error"]
+        if response.code.to_i != 200
+          error =
+            begin
+              payload = JSON.parse(response.body)
+              payload["error"] if payload.is_a?(Hash)
+            rescue JSON::ParserError
+              nil
+            end
+          if error.is_a?(Hash)
             ProblemCheckTracker[:translator_error].problem!(
               details: {
                 provider: "Google",
-                code: body["error"]["code"],
-                message: body["error"]["message"],
+                code: response.code.to_i,
+                message: "HTTP #{response.code}",
               },
             )
-            raise ProblemCheckedTranslationError.new(body["error"]["message"])
-          else
-            raise TranslatorError.new("#{response.status} #{response.body.to_s[0, 200]}")
+            raise ProblemCheckedTranslationError.new("HTTP #{response.code}")
           end
-        else
-          ProblemCheckTracker[:translator_error].no_problem!
-          body["data"]
+          raise TranslatorError.new("HTTP #{response.code}")
         end
+
+        data = JSON.parse(response.body).fetch("data")
+        ProblemCheckTracker[:translator_error].no_problem!
+        data
       end
     end
   end

@@ -151,7 +151,7 @@ module DiscourseTranslator
         body = [{ "Text" => text_for_detection(topic_or_post) }].to_json
         uri = URI(detect_endpoint)
         uri.query = URI.encode_www_form(self.default_query)
-        result(uri.to_s, body, default_headers).first["language"]
+        result(uri, body, default_headers).first["language"]
       end
 
       def self.translate_post!(post, target_locale_sym = I18n.locale, opts = {})
@@ -176,7 +176,7 @@ module DiscourseTranslator
         body = [{ "Text" => text }].to_json
         uri = URI(translate_endpoint)
         uri.query = URI.encode_www_form(query)
-        response_body = result(uri.to_s, body, default_headers)
+        response_body = result(uri, body, default_headers)
         response_body.first["translations"].first["text"]
       end
 
@@ -215,30 +215,31 @@ module DiscourseTranslator
       end
 
       def self.post(uri, body, headers = {})
-        connection = Faraday.new { |f| f.adapter FinalDestination::FaradayAdapter }
-        connection.post(uri, body, headers)
+        FinalDestination::HTTP.post(uri, body, headers)
       end
 
       def self.result(uri, body, headers)
         response = post(uri, body, headers)
         response_body = JSON.parse(response.body)
 
-        if response.status != 200
+        if response.code.to_i != 200
           if response_body["error"] && response_body["error"]["code"]
             ProblemCheckTracker[:translator_error].problem!(
               details: {
                 provider: "Microsoft",
                 code: response_body["error"]["code"],
-                message: response_body["error"]["message"],
+                message: "HTTP #{response.code}",
               },
             )
-            raise ProblemCheckedTranslationError.new(response_body)
+            raise ProblemCheckedTranslationError.new("HTTP #{response.code}")
           end
-          raise TranslatorError.new(response_body)
+          raise TranslatorError.new("HTTP #{response.code}")
         else
           ProblemCheckTracker[:translator_error].no_problem!
           response_body
         end
+      rescue JSON::ParserError
+        raise TranslatorError.new("HTTP #{response.code}"), cause: nil
       end
 
       def self.default_headers
