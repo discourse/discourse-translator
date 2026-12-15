@@ -9,14 +9,24 @@ RSpec.describe DiscourseTranslator::Provider::LibreTranslate do
     describe "when set" do
       api_key = "12345"
       before { SiteSetting.translator_libretranslate_api_key = api_key }
-      it "should return back translator_libretranslate_api_key" do
+
+      it "returns back translator_libretranslate_api_key" do
         expect(described_class.access_token).to eq(api_key)
       end
     end
   end
 
   describe ".translate_supported?" do
-    it "should equate source language to target" do
+    it "reports an unavailable provider when the language request times out" do
+      stub_request(:get, "http://localhost:5000/languages").to_raise(Net::ReadTimeout)
+
+      expect { described_class.translate_supported?("en", :fr) }.to raise_error(
+        DiscourseTranslator::Provider::TranslatorError,
+        I18n.t("translator.not_available"),
+      )
+    end
+
+    it "equates source language to target" do
       source = "en"
       target = :fr
 

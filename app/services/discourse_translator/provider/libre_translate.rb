@@ -3,6 +3,21 @@
 module DiscourseTranslator
   module Provider
     class LibreTranslate < BaseProvider
+      REQUEST_ERRORS =
+        if defined?(FinalDestination::RequestError)
+          [FinalDestination::RequestError]
+        else
+          [
+            SocketError,
+            SystemCallError,
+            IOError,
+            Timeout::Error,
+            OpenSSL::SSL::SSLError,
+            Net::ProtocolError,
+          ]
+        end
+      private_constant :REQUEST_ERRORS
+
       SUPPORTED_LANG_MAPPING = {
         en: "en",
         en_GB: "en",
@@ -113,29 +128,26 @@ module DiscourseTranslator
       end
 
       def self.get(url)
-        parse_response(FinalDestination::HTTP.get_response(URI(url)))
-      rescue FinalDestination::RequestError
-        raise TranslatorError.new(I18n.t("translator.not_available"))
+        parse_response { FinalDestination::HTTP.get_response(URI(url)) }
       end
 
       def self.result(url, body)
-        parse_response(
+        parse_response do
           FinalDestination::HTTP.post(
             URI(url),
             URI.encode_www_form(body.merge(api_key: access_token)),
             { "Content-Type" => "application/x-www-form-urlencoded" },
-          ),
-        )
-      rescue FinalDestination::RequestError
-        raise TranslatorError.new(I18n.t("translator.not_available"))
+          )
+        end
       end
 
       private
 
-      def self.parse_response(response)
+      def self.parse_response
+        response = yield
         raise TranslatorError.new("HTTP #{response.code}") if response.code.to_i != 200
         JSON.parse(response.body)
-      rescue JSON::ParserError
+      rescue JSON::ParserError, *REQUEST_ERRORS
         raise TranslatorError.new(I18n.t("translator.not_available")), cause: nil
       end
       private_class_method :parse_response
