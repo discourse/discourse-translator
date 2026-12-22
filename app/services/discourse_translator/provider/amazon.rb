@@ -158,7 +158,7 @@ module DiscourseTranslator
           )
         end
 
-        @client ||= Aws::Translate::Client.new(opts)
+        Aws::Translate::Client.new(opts)
       end
     end
   end
