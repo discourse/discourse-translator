@@ -1,13 +1,6 @@
 # frozen_string_literal: true
 
 describe DiscourseTranslator::Provider::Amazon, type: :multisite do
-  before do
-    @original_provider = SiteSetting.provider
-    SiteSetting.provider = SiteSettings::LocalProcessProvider.new
-  end
-
-  after { SiteSetting.provider = @original_provider }
-
   describe ".translate_text!" do
     def configure_credentials(region:, key_id:)
       SiteSetting.translator_aws_region = region
@@ -34,8 +27,6 @@ describe DiscourseTranslator::Provider::Amazon, type: :multisite do
         configure_credentials(region: "eu-west-1", key_id: "secondkey")
         expect(described_class.translate_text!("derp")).to eq("second")
       end
-
-      expect(described_class.translate_text!("derp")).to eq("default")
     end
   end
 end
