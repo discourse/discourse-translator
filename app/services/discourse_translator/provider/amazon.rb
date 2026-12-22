@@ -142,6 +142,22 @@ module DiscourseTranslator
       end
 
       def self.client
+        site = RailsMultisite::ConnectionManagement.current_db
+        settings = [
+          SiteSetting.translator_aws_region,
+          SiteSetting.translator_aws_key_id,
+          SiteSetting.translator_aws_secret_access,
+          SiteSetting.translator_aws_iam_role,
+        ]
+
+        @clients ||= {}
+        cached_settings, client = @clients[site]
+        return client if cached_settings == settings
+
+        build_client.tap { |new_client| @clients[site] = [settings, new_client] }
+      end
+
+      def self.build_client
         opts = { region: SiteSetting.translator_aws_region }
 
         if SiteSetting.translator_aws_key_id.present? &&
@@ -160,6 +176,7 @@ module DiscourseTranslator
 
         Aws::Translate::Client.new(opts)
       end
+      private_class_method :build_client
     end
   end
 end

@@ -135,5 +135,45 @@ describe DiscourseTranslator::Provider::Amazon do
 
       expect(described_class.translate_text!("derp")).to eq("translated text")
     end
+
+    context "with an IAM role" do
+      let(:assumed_roles) { [] }
+
+      before do
+        Aws.config[:sts] = {
+          stub_responses: {
+            assume_role: ->(context) do
+              assumed_roles << context.params[:role_arn]
+              {
+                credentials: {
+                  access_key_id: "key",
+                  secret_access_key: "secret",
+                  session_token: "token",
+                  expiration: 1.hour.from_now,
+                },
+              }
+            end,
+          },
+        }
+        stub_request(:post, "https://translate.us-east-1.amazonaws.com/").to_return(
+          body: { TranslatedText: "translated text" }.to_json,
+        )
+        SiteSetting.translator_aws_region = "us-east-1"
+      end
+
+      after { Aws.config.delete(:sts) }
+
+      it "reuses the role's credentials until the site setting changes" do
+        SiteSetting.translator_aws_iam_role = "arn:aws:iam::111111111111:role/first"
+        2.times { described_class.translate_text!("derp") }
+
+        SiteSetting.translator_aws_iam_role = "arn:aws:iam::111111111111:role/second"
+        described_class.translate_text!("derp")
+
+        expect(assumed_roles).to eq(
+          %w[arn:aws:iam::111111111111:role/first arn:aws:iam::111111111111:role/second],
+        )
+      end
+    end
   end
 end
