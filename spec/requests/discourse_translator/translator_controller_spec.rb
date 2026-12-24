@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module DiscourseTranslator
-  describe TranslatorController do
+  describe DiscourseTranslator::TranslatorController do
     fab!(:user, :trust_level_1)
 
     before do
@@ -33,7 +33,7 @@ module DiscourseTranslator
     end
 
     shared_examples "deny_request_to_translate" do
-      it "should deny request to translate" do
+      it "denies request to translate" do
         post "/translator/translate.json", params: { post_id: reply.id }
 
         expect(response).to have_http_status(:forbidden)
@@ -42,7 +42,7 @@ module DiscourseTranslator
 
     describe "#translate" do
       describe "anon user" do
-        it "should not allow translation of posts" do
+        it "does not allow translation of posts" do
           post "/translator/translate.json", params: { post_id: 1 }
 
           expect(response).to have_http_status(:forbidden)
@@ -61,7 +61,7 @@ module DiscourseTranslator
         describe "when config translator_enabled disabled" do
           before { SiteSetting.translator_enabled = false }
 
-          it "should deny request to translate" do
+          it "denies request to translate" do
             post "/translator/translate.json", params: { post_id: 1 }
 
             expect(response).to have_http_status(:not_found)
@@ -130,10 +130,12 @@ module DiscourseTranslator
 
               sign_in(user)
             end
+
             describe "post made by an user in a allowlisted group" do
               before do
                 SiteSetting.restrict_translation_by_poster_group = "#{poster.groups.first.id}"
               end
+
               include_examples "translation_successful"
             end
 
@@ -142,6 +144,7 @@ module DiscourseTranslator
                 SiteSetting.restrict_translation_by_poster_group =
                   "#{Group::AUTO_GROUPS[:moderators]}"
               end
+
               include_examples "deny_request_to_translate"
             end
           end

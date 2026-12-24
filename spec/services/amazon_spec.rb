@@ -23,7 +23,7 @@ describe DiscourseTranslator::Provider::Amazon do
     let(:text) { described_class.truncate(post.cooked) }
     let(:detected_lang) { "en" }
 
-    it "should store the detected language" do
+    it "stores the detected language" do
       client = new_translate_client
       client.stub_responses(
         :translate_text,
@@ -39,7 +39,7 @@ describe DiscourseTranslator::Provider::Amazon do
       expect(post.detected_locale).to eq(detected_lang)
     end
 
-    it "should fail graciously when the cooked translated text is blank" do
+    it "fails graciously when the cooked translated text is blank" do
       post.raw = ""
       expect(described_class.detect(post)).to be_nil
     end

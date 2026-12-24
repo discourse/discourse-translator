@@ -6,7 +6,7 @@ describe Topic do
 
     before { SiteSetting.translator_enabled = true }
 
-    it "should reset translation data when topic title has been updated" do
+    it "resets translation data when topic title has been updated" do
       Fabricate(:topic_translation, topic:)
       Fabricate(:topic_locale, topic:)
       topic.update!(title: "this is an updated title")

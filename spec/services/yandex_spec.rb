@@ -32,7 +32,7 @@ RSpec.describe DiscourseTranslator::Provider::Yandex do
       api_key = "12345"
       before { SiteSetting.translator_yandex_api_key = api_key }
 
-      it "should return back translator_yandex_api_key" do
+      it "returns back translator_yandex_api_key" do
         expect(described_class.access_token).to eq(api_key)
       end
     end
