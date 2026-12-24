@@ -22,6 +22,7 @@ RSpec.describe PostSerializer do
         SiteSetting.restrict_translation_by_group = "#{Group::AUTO_GROUPS[:everyone]}"
         SiteSetting.restrict_translation_by_poster_group = ""
       end
+
       let(:serializer) { PostSerializer.new(post, scope: Guardian.new) }
 
       it "cannot translate for anon" do

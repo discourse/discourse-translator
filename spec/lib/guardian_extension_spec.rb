@@ -3,6 +3,7 @@
 describe DiscourseTranslator::Extensions::GuardianExtension do
   describe "anon user" do
     let!(:guardian) { Guardian.new }
+
     fab!(:post)
 
     before do
